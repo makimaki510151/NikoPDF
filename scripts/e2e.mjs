@@ -77,6 +77,14 @@ try {
     nodes.filter((node) => node.textContent.includes(text)).length
   ), comment)
   if (copies !== 1) throw new Error(`コメントが重複しています: ${copies}`)
+  const bulletText = await host.evaluate((text) => (
+    [...document.querySelectorAll('.bullet')].find((node) => node.textContent.includes(text))?.textContent || ''
+  ), comment)
+  if (bulletText !== comment) throw new Error(`流れるコメントに名前が載っています: ${bulletText}`)
+  const historyText = await host.$eval('#history-list', (node) => node.textContent)
+  if (!historyText.includes(`閲覧A`) || !historyText.includes(comment)) {
+    throw new Error(`右の欄に名前がありません: ${historyText}`)
+  }
 
   await host.evaluate(() => {
     document.querySelector('#text').value = 'ホストから'

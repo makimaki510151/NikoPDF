@@ -10,15 +10,7 @@ export function createDanmaku(layer) {
     const item = document.createElement('div')
     item.className = 'bullet'
     item.style.color = comment.color
-    if (comment.name) {
-      const name = document.createElement('span')
-      name.className = 'bullet-name'
-      name.textContent = comment.name
-      item.append(name)
-    }
-    const text = document.createElement('span')
-    text.textContent = comment.text
-    item.append(text)
+    item.textContent = comment.text
     layer.append(item)
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
