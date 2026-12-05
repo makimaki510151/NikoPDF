@@ -77,12 +77,26 @@ try {
     nodes.filter((node) => node.textContent.includes(text)).length
   ), comment)
   if (copies !== 1) throw new Error(`コメントが重複しています: ${copies}`)
+  const bulletText = await host.evaluate((text) => (
+    [...document.querySelectorAll('.bullet')].find((node) => node.textContent.includes(text))?.textContent || ''
+  ), comment)
+  if (bulletText !== comment) throw new Error(`流れるコメントに名前が載っています: ${bulletText}`)
+  const historyText = await host.$eval('#history-list', (node) => node.textContent)
+  if (!historyText.includes(`閲覧A`) || !historyText.includes(comment)) {
+    throw new Error(`右の欄に名前がありません: ${historyText}`)
+  }
 
   await host.evaluate(() => {
     document.querySelector('#text').value = 'ホストから'
     document.querySelector('#composer').requestSubmit()
   })
   await waitForText(view, '#history-list', 'ホストから')
+  const order = await host.$$eval('#history-list li', (nodes) => nodes.map((node) => node.textContent))
+  const viewerIndex = order.findIndex((text) => text.includes(comment))
+  const hostIndex = order.findIndex((text) => text.includes('ホストから'))
+  if (!(viewerIndex >= 0 && hostIndex > viewerIndex)) {
+    throw new Error(`コメントが上から下に並んでいません: ${JSON.stringify(order)}`)
+  }
   await host.screenshot({ path: '/tmp/nikopdf-host.png' })
   await view.bringToFront()
   await view.screenshot({ path: '/tmp/nikopdf-view.png' })
