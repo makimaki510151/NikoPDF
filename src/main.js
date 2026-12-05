@@ -127,8 +127,8 @@ function renderRoom(route) {
           <h2>流れたコメント</h2>
           <button class="ghost tiny" type="button" data-action="history" id="history-toggle">閉じる</button>
         </div>
-        <ol id="history-list"></ol>
         <p class="history-empty" id="history-empty">まだコメントはありません</p>
+        <ol id="history-list"></ol>
       </aside>
       <footer class="dock">
         <div class="pager">
@@ -421,18 +421,20 @@ function renderRoom(route) {
 
   function addComment(comment) {
     danmaku.spawn(comment)
-    history.unshift(comment)
-    if (history.length > 40) history.pop()
+    history.push(comment)
+    if (history.length > 40) history.shift()
     const list = document.querySelector('#history-list')
+    const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48
     const item = document.createElement('li')
     const swatch = document.createElement('i')
     swatch.style.background = comment.color
     const body = document.createElement('span')
     body.textContent = comment.name ? `${comment.name}  ${comment.text}` : comment.text
     item.append(swatch, body)
-    list.prepend(item)
-    while (list.children.length > 40) list.lastElementChild.remove()
+    list.append(item)
+    while (list.children.length > 40) list.firstElementChild.remove()
     document.querySelector('#history-empty').hidden = list.children.length > 0
+    if (nearBottom) list.scrollTop = list.scrollHeight
     const live = document.querySelector('#live')
     live.textContent = comment.name ? `${comment.name} ${comment.text}` : comment.text
   }

@@ -83,6 +83,12 @@ try {
     document.querySelector('#composer').requestSubmit()
   })
   await waitForText(view, '#history-list', 'ホストから')
+  const order = await host.$$eval('#history-list li', (nodes) => nodes.map((node) => node.textContent))
+  const viewerIndex = order.findIndex((text) => text.includes(comment))
+  const hostIndex = order.findIndex((text) => text.includes('ホストから'))
+  if (!(viewerIndex >= 0 && hostIndex > viewerIndex)) {
+    throw new Error(`コメントが上から下に並んでいません: ${JSON.stringify(order)}`)
+  }
   await host.screenshot({ path: '/tmp/nikopdf-host.png' })
   await view.bringToFront()
   await view.screenshot({ path: '/tmp/nikopdf-view.png' })
