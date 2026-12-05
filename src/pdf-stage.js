@@ -10,9 +10,12 @@ export function configurePdf(base) {
 
 export function createStage(holder, base) {
   configurePdf(base)
-  const canvas = document.createElement('canvas')
-  holder.append(canvas)
-  const context = canvas.getContext('2d', { alpha: false })
+  // The page being shown stays up until the next page is fully painted.
+  // Resizing the visible canvas clears it, which flashes between pages.
+  const front = document.createElement('canvas')
+  const back = document.createElement('canvas')
+  let shown = back
+  holder.append(front, back)
   let doc = null
   let pageNum = 1
   let zoom = 1
@@ -88,13 +91,11 @@ export function createStage(holder, base) {
 
   async function drawOnce() {
     if (!doc) return
-    holder.dataset.ready = '0'
     const current = ++token
     const pdfPage = await doc.getPage(pageNum)
     if (current !== token || !doc) return
     const bounds = await waitForBox()
     lastBox = `${Math.round(bounds.width)}x${Math.round(bounds.height)}`
-    holder.classList.toggle('is-zoomed', zoom > 1.01)
     if (current !== token || !doc) return
     const baseViewport = pdfPage.getViewport({ scale: 1 })
     const fit = Math.min(
@@ -106,10 +107,12 @@ export function createStage(holder, base) {
       try { task.cancel() } catch { /* already finished */ }
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.floor(viewport.width * dpr)
-    canvas.height = Math.floor(viewport.height * dpr)
-    canvas.style.width = `${viewport.width}px`
-    canvas.style.height = `${viewport.height}px`
+    const target = shown === front ? back : front
+    target.width = Math.floor(viewport.width * dpr)
+    target.height = Math.floor(viewport.height * dpr)
+    target.style.width = `${viewport.width}px`
+    target.style.height = `${viewport.height}px`
+    const context = target.getContext('2d', { alpha: false })
     context.imageSmoothingEnabled = true
     context.imageSmoothingQuality = 'high'
     const renderParams = { canvasContext: context, viewport }
@@ -117,10 +120,13 @@ export function createStage(holder, base) {
     task = pdfPage.render(renderParams)
     try {
       await task.promise
-      if (current === token) {
-        holder.dataset.page = String(pageNum)
-        holder.dataset.ready = '1'
-      }
+      if (current !== token || !doc) return
+      holder.classList.toggle('is-zoomed', zoom > 1.01)
+      target.classList.add('is-shown')
+      shown.classList.remove('is-shown')
+      shown = target
+      holder.dataset.page = String(pageNum)
+      holder.dataset.ready = '1'
     } catch (error) {
       if (error?.name !== 'RenderingCancelledException') throw error
     }
