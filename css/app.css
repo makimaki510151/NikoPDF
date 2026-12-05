@@ -247,6 +247,9 @@ h1 {
   background: white;
   box-shadow: var(--shadow);
 }
+.canvas-holder canvas:not(.is-shown) {
+  display: none;
+}
 .empty {
   display: grid;
   place-items: center;

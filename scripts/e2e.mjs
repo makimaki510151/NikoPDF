@@ -48,8 +48,31 @@ try {
   const before = await fingerprint(view)
 
   await host.bringToFront()
-  await host.evaluate(() => document.querySelector('[data-action="next"]').click())
+  await host.evaluate(() => {
+    window.__blank = 0
+    window.__samples = 0
+    const watch = () => {
+      const canvas = document.querySelector('#holder canvas.is-shown')
+      if (canvas && canvas.width > 0) {
+        const pixel = canvas.getContext('2d').getImageData(
+          Math.floor(canvas.width * 0.25),
+          Math.floor(canvas.height * 0.55),
+          1,
+          1,
+        ).data
+        window.__samples += 1
+        if (pixel[0] < 8 && pixel[1] < 8 && pixel[2] < 8) window.__blank += 1
+      }
+      if (window.__samples < 24) requestAnimationFrame(watch)
+    }
+    requestAnimationFrame(watch)
+    document.querySelector('[data-action="next"]').click()
+  })
   await waitReady(host, '2')
+  const flash = await host.evaluate(() => ({ blank: window.__blank, samples: window.__samples }))
+  if (flash.samples < 1 || flash.blank > 0) {
+    throw new Error(`ページ送りで画面が空になりました: ${JSON.stringify(flash)}`)
+  }
   await waitReady(view, '2')
   const after = await fingerprint(view)
   if (before === after) throw new Error('閲覧側のページ画像が変わっていません')
@@ -138,7 +161,7 @@ async function waitForText(page, selector, text) {
 async function fingerprint(page) {
   await page.bringToFront()
   return page.evaluate(() => {
-    const canvas = document.querySelector('#holder canvas')
+    const canvas = document.querySelector('#holder canvas.is-shown')
     const context = canvas.getContext('2d')
     const y = Math.floor(canvas.height * 0.3)
     const data = context.getImageData(0, y, Math.min(canvas.width, 480), 50).data
